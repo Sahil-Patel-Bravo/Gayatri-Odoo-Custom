@@ -388,18 +388,22 @@ class AccountMove(models.Model):
             # The *_signed fields feed _compute_needed_terms which sets the
             # payment-term line balance.  They MUST include P&F so that the
             # payment-term amount balances the gst_charge line.
+            # P&F amounts are positive; give them the same sign as
+            # -total_* (positive for invoices / vendor refunds, negative for
+            # vendor bills / customer refunds), i.e. -direction_sign.
+            pf_sign = -sign
             move.amount_untaxed_signed = move.currency_id.round(
-                -total_untaxed + gst_amount
+                -total_untaxed + pf_sign * gst_amount
             )
             move.amount_untaxed_in_currency_signed = move.currency_id.round(
-                -total_untaxed_currency + gst_amount
+                -total_untaxed_currency + pf_sign * gst_amount
             )
             move.amount_tax_signed = move.currency_id.round(
-                -total_tax + gst_amount_line
+                -total_tax + pf_sign * gst_amount_line
             )
             move.amount_total_signed = (
                 abs(total) if move.move_type == 'entry'
-                else move.currency_id.round(-total + pf_total)
+                else move.currency_id.round(-total + pf_sign * pf_total)
             )
             move.amount_residual_signed = total_residual
             move.amount_total_in_currency_signed = (

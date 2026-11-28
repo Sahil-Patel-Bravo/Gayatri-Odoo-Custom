@@ -2,7 +2,7 @@
 
 {
 	'name': 'SP P&F GST',
-	'version': '1.1',
+	'version': '1.2',
 	'author': 'SP Technologies Solution',
 	'summary': 'SP P&F GST',
 	'description': """SP P&F GST""",
