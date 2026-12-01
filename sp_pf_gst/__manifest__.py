@@ -2,13 +2,13 @@
 
 {
 	'name': 'SP P&F GST',
-	'version': '1.2',
+	'version': '1.3',
 	'author': 'SP Technologies Solution',
 	'summary': 'SP P&F GST',
 	'description': """SP P&F GST""",
 	'category': 'Sales Management',
 	'website': 'https://sptechnologiessolution.com/',
-	'depends': ['base', 'sale', 'purchase', 'account', 'account_reports', 'l10n_in_reports'],
+	'depends': ['base', 'sale', 'purchase', 'account', 'account_reports', 'l10n_in_reports', 'l10n_in_ewaybill'],
 	'data': [
 		'views/product_view.xml',
 		'views/sale_order_view.xml',

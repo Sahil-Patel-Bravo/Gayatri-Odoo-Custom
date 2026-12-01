@@ -148,6 +148,45 @@ class AccountMove(models.Model):
                 line_amounts.append(line_tax_amount)
             return rec.currency_id.round(sum(line_amounts))
 
+    def _get_pf_tax_amounts_by_code(self):
+        """P&F GST split by e-Waybill code ('cgst', 'sgst', 'igst', 'cess').
+
+        Rounded per invoice line and per tax exactly like the P&F journal
+        lines, so the totals match the bill / invoice. Reverse-charge and
+        non-percentage taxes are skipped (they are not added to the
+        e-Waybill tax values).
+        """
+        self.ensure_one()
+        tags_by_code = {
+            code: self.env.ref(f'l10n_in.tax_tag_{code}', raise_if_not_found=False)
+            for code in ('cgst', 'sgst', 'igst', 'cess')
+        }
+        currency = self.currency_id
+        amounts = {}
+        for line in self.invoice_line_ids:
+            if not line.pf_gst_amount:
+                continue
+            for tax in line.tax_ids:
+                children = tax.children_tax_ids if tax.amount_type == 'group' else tax
+                for child in children:
+                    if (
+                        tax.l10n_in_reverse_charge
+                        or child.l10n_in_reverse_charge
+                        or child.amount_type != 'percent'
+                    ):
+                        continue
+                    pf_tax_amt = currency.round(line.pf_gst_amount * child.amount / 100)
+                    if not pf_tax_amt:
+                        continue
+                    tax_tags = child.invoice_repartition_line_ids.filtered(
+                        lambda r: r.repartition_type == 'tax'
+                    ).tag_ids
+                    for code, tag in tags_by_code.items():
+                        if tag and tag in tax_tags:
+                            amounts[code] = currency.round(amounts.get(code, 0.0) + pf_tax_amt)
+                            break
+        return amounts
+
     def _get_pf_tax_amounts_by_tag(self):
         """Compute P&F tax amounts grouped by GST tag for all invoice lines."""
         self.ensure_one()
